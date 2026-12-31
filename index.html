@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>正在打开 Obsidian…</title>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+      var params = new URLSearchParams(window.location.search);
+      var vault = (params.get('vault') || '').trim();
+      var file = (params.get('file') || '').trim();
+      if (vault && file) {
+        // 仅允许跳转到 obsidian://open，防止开放重定向
+        window.__obTarget = {
+          vault: vault,
+          file: file,
+          uri: 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(file),
+        };
+        window.location.href = window.__obTarget.uri;
+      }
+    })();
+  </script>
   <style>
     body {
       margin: 0;
@@ -45,30 +64,22 @@
   </main>
   <script>
     (function () {
-      const params = new URLSearchParams(window.location.search);
-      const vault = (params.get('vault') || '').trim();
-      const file = (params.get('file') || '').trim();
-      const titleEl = document.getElementById('title');
-      const descEl = document.getElementById('desc');
-      const btnEl = document.getElementById('open-btn');
-
-      if (!vault || !file) {
+      var titleEl = document.getElementById('title');
+      var descEl = document.getElementById('desc');
+      var btnEl = document.getElementById('open-btn');
+      var t = window.__obTarget;
+      if (!t) {
         titleEl.textContent = '缺少跳转参数';
         descEl.className = 'err';
         descEl.textContent = '需要提供 vault 与 file 参数，例如 ?vault=LD%20Requirements&file=功能名称';
         return;
       }
-
-      // 仅允许跳转到 obsidian://open，防止开放重定向
-      const target = `obsidian://open?vault=${encodeURIComponent(vault)}&file=${encodeURIComponent(file)}`;
-      descEl.textContent = `${vault} / ${file}`;
-      btnEl.href = target;
+      descEl.textContent = t.vault + ' / ' + t.file;
+      btnEl.href = t.uri;
       btnEl.hidden = false;
-
-      window.location.href = target;
-      setTimeout(() => {
-        titleEl.textContent = '已尝试唤起 Obsidian';
-      }, 600);
+      setTimeout(function () {
+        titleEl.textContent = '已唤起 Obsidian（可关闭此标签页）';
+      }, 400);
     })();
   </script>
 </body>
