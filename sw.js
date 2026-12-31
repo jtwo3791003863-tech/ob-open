@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ob-open-v1';
+const CACHE_NAME = 'ob-open-v2';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -17,13 +17,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      caches.match('./index.html').then((cached) => cached || fetch(event.request))
-    );
-    return;
-  }
+  const cacheKey = event.request.mode === 'navigate' ? './index.html' : event.request;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(cacheKey).then((cached) => {
+        const networkFetch = fetch(cacheKey)
+          .then((res) => {
+            if (res && res.ok) cache.put(cacheKey, res.clone());
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    )
   );
 });
