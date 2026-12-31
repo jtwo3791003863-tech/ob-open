@@ -4,25 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>正在打开 Obsidian…</title>
-  <script>
-    (function () {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      }
-      var params = new URLSearchParams(window.location.search);
-      var vault = (params.get('vault') || '').trim();
-      var file = (params.get('file') || '').trim();
-      if (vault && file) {
-        // 仅允许跳转到 obsidian://open，防止开放重定向
-        window.__obTarget = {
-          vault: vault,
-          file: file,
-          uri: 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(file),
-        };
-        window.location.href = window.__obTarget.uri;
-      }
-    })();
-  </script>
   <style>
     body {
       margin: 0;
@@ -64,22 +45,36 @@
   </main>
   <script>
     (function () {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+      var params = new URLSearchParams(window.location.search);
+      var vault = (params.get('vault') || '').trim();
+      var file = (params.get('file') || '').trim();
       var titleEl = document.getElementById('title');
       var descEl = document.getElementById('desc');
       var btnEl = document.getElementById('open-btn');
-      var t = window.__obTarget;
-      if (!t) {
+
+      if (!vault || !file) {
         titleEl.textContent = '缺少跳转参数';
         descEl.className = 'err';
         descEl.textContent = '需要提供 vault 与 file 参数，例如 ?vault=LD%20Requirements&file=功能名称';
         return;
       }
-      descEl.textContent = t.vault + ' / ' + t.file;
-      btnEl.href = t.uri;
+
+      // 仅允许跳转到 obsidian://open，防止开放重定向
+      var uri = 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(file);
+      descEl.textContent = vault + ' / ' + file;
+      btnEl.href = uri;
       btnEl.hidden = false;
+
+      // 等待 macOS 完成 Chrome 窗口激活后再唤起 Obsidian，避免 Chrome 反向抢回前台焦点
       setTimeout(function () {
-        titleEl.textContent = '已唤起 Obsidian（可关闭此标签页）';
-      }, 400);
+        window.location.href = uri;
+        setTimeout(function () {
+          titleEl.textContent = '已唤起 Obsidian（可关闭此标签页）';
+        }, 500);
+      }, 280);
     })();
   </script>
 </body>
